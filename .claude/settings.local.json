@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(brew --version)",
+      "Bash(php --version)",
+      "Bash(composer --version)",
+      "Bash(npm --version)",
+      "Bash(composer create-project *)",
+      "Bash(shopt -s dotglob)",
+      "Bash(mv * .[!.]* ../)",
+      "Bash(php /Users/keremozer/projects/futbol-ligi/artisan --version)",
+      "Bash(yes)",
+      "Bash(php artisan *)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(curl *)",
+      "Skill(superpowers:brainstorming)",
+      "Bash(brew install *)",
+      "Bash(npm create *)",
+      "Bash(npm install *)",
+      "Bash(npm run *)"
+    ]
+  }
+}

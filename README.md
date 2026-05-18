@@ -1,0 +1,287 @@
+# Futbol Ligi — Premier League Simulator
+
+A small Laravel API that simulates a 4-team Premier League-style season. It generates fixtures, plays them week-by-week using a strength-based stochastic model, computes the live standings, and projects each team's championship probability via Monte Carlo simulation.
+
+The project is intentionally compact — one service per responsibility, one repository per aggregate — and is meant as a clean reference for the Repository-Service pattern in Laravel.
+
+---
+
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Laravel 13.9 |
+| Language | PHP 8.5 (CLI) |
+| Database | SQLite (file-backed, zero-config) |
+| Auth | Laravel Sanctum (scaffolded, not yet required by endpoints) |
+| Runtime | Docker / Docker Compose |
+| HTTP server | `php artisan serve` (development; swap for FPM + nginx in production) |
+
+---
+
+## Architecture
+
+The codebase follows the **Repository-Service** pattern with interface-based dependency injection. Controllers are thin: they receive interfaces in their constructor and delegate every operation.
+
+```
+app/
+├── Http/Controllers/Api/
+│   ├── TeamController.php           # injects TeamRepo + LeagueTable + Prediction
+│   └── FootballMatchController.php  # injects MatchRepo + Simulation
+├── Repositories/
+│   ├── TeamRepositoryInterface.php
+│   ├── TeamRepository.php
+│   ├── FootballMatchRepositoryInterface.php
+│   └── FootballMatchRepository.php
+├── Services/
+│   ├── SimulationServiceInterface.php       # plays matches, resets the league
+│   ├── SimulationService.php
+│   ├── LeagueTableServiceInterface.php      # computes standings from played matches
+│   ├── LeagueTableService.php
+│   ├── PredictionServiceInterface.php       # Monte Carlo championship odds
+│   └── PredictionService.php
+└── Models/
+    ├── Team.php
+    └── FootballMatch.php
+```
+
+### Why this layering?
+
+- **Repositories** isolate Eloquent. Services never call `Team::query()` directly — they ask the repo. This keeps query logic in one place and makes services trivially mockable.
+- **Services** hold the business rules (simulation, table computation, prediction). They depend on repository *interfaces*, not concrete classes, so swapping the persistence layer (e.g., moving to MySQL or an in-memory test double) is a binding change, not a rewrite.
+- **Controllers** are pure HTTP adapters — input validation and JSON serialization, nothing else.
+
+Interface-to-implementation bindings live in `AppServiceProvider` and are resolved by Laravel's container.
+
+---
+
+## Running with Docker
+
+The project ships with a `Dockerfile` (PHP 8.5 CLI base, composer, sqlite, pdo_sqlite) and a `docker-compose.yml`. The image runs migrations and seeds the database during the build, so the container starts with a populated database ready to query.
+
+```bash
+docker compose up --build
+```
+
+First build takes 3-5 minutes (composer install + apt packages). Subsequent builds are cached.
+
+Once up, the API is available at:
+
+```
+http://localhost:8000
+```
+
+To stop:
+
+```bash
+docker compose down
+```
+
+To rebuild from scratch (e.g., to reset the database baked into the image):
+
+```bash
+docker compose down
+docker compose up --build
+```
+
+---
+
+## API Endpoints
+
+Base URL: `http://localhost:8000/api`
+
+### Health check
+
+```http
+GET /api/welcome
+```
+
+Returns a small JSON payload confirming the API is reachable.
+
+```bash
+curl http://localhost:8000/api/welcome
+```
+
+### Teams
+
+```http
+GET /api/teams
+```
+
+Lists all teams with their `id`, `name`, and `strength` rating.
+
+```bash
+curl http://localhost:8000/api/teams
+```
+
+### Matches
+
+```http
+GET  /api/matches              # all fixtures
+GET  /api/matches/week/{week}  # fixtures for a specific week (1-6)
+POST /api/matches/play/{week}  # simulate every unplayed match in that week
+POST /api/matches/play-all     # simulate the entire remaining season
+POST /api/matches/reset        # clear all results, mark every match unplayed
+```
+
+```bash
+# Inspect week 1 fixtures
+curl http://localhost:8000/api/matches/week/1
+
+# Play week 1
+curl -X POST http://localhost:8000/api/matches/play/1
+
+# Play the whole season at once
+curl -X POST http://localhost:8000/api/matches/play-all
+
+# Start over
+curl -X POST http://localhost:8000/api/matches/reset
+```
+
+### League table
+
+```http
+GET /api/league-table
+```
+
+Computes the standings on the fly from all played matches. Returns rows sorted by Premier League tiebreakers: **points → goal difference → goals scored**.
+
+```bash
+curl http://localhost:8000/api/league-table
+```
+
+Response shape:
+
+```json
+[
+  {
+    "team_id": 1,
+    "name": "Chelsea",
+    "played": 3,
+    "won": 2,
+    "drawn": 1,
+    "lost": 0,
+    "goals_for": 7,
+    "goals_against": 2,
+    "goal_difference": 5,
+    "points": 7
+  }
+]
+```
+
+### Championship predictions
+
+```http
+GET /api/predictions
+```
+
+Runs a 1000-iteration Monte Carlo over the remaining unplayed fixtures and returns each team's championship probability. If every match has been played, the actual champion returns 100% and everyone else 0%.
+
+```bash
+curl http://localhost:8000/api/predictions
+```
+
+Response shape:
+
+```json
+[
+  { "team_id": 3, "name": "Manchester City", "championship_chance": 47.2 },
+  { "team_id": 1, "name": "Chelsea",         "championship_chance": 38.1 },
+  { "team_id": 2, "name": "Arsenal",         "championship_chance": 11.4 },
+  { "team_id": 4, "name": "Liverpool",       "championship_chance": 3.3 }
+]
+```
+
+---
+
+## Simulation Algorithm
+
+The simulator turns two team strength ratings into a realistic-looking scoreline using a strength ratio and a Poisson-like sampling step.
+
+### Match simulation (`SimulationService::simulateMatch`)
+
+1. **Apply home advantage.** The home team's effective strength is multiplied by 1.1:
+   ```
+   effective_home = home.strength * 1.1
+   effective_away = away.strength
+   ```
+2. **Generate goals independently for each side** using the helper below, passing the team's own strength as the attacker and the opponent's as the defender.
+3. **Persist the result.** Both scores and `played = true` are written to the `football_matches` row.
+
+### Goal generation (`generateGoals`)
+
+For one side:
+
+```
+ratio          = attacker / (attacker + defender)   # 0..1 share of strength
+expected_goals = ratio * 4                          # scaled to a 0-4 range
+```
+
+Then 5 independent Bernoulli trials are run, each with probability `expected_goals / 5`. The count of successes is the number of goals. This produces a Poisson-like distribution centered on `expected_goals`, with natural variance and an upper bound of 5 goals per side.
+
+A team that is much stronger than its opponent will see `ratio` approach 1 and `expected_goals` approach 4, making 2-3 goal performances common. Evenly matched teams hover around `ratio = 0.5`, `expected_goals = 2`, which typically produces 1-2 goals.
+
+### League table computation (`LeagueTableService::calculate`)
+
+For every played match, both teams' rows are updated:
+
+- `played++` for both
+- Goals for/against tallied symmetrically
+- Result resolution:
+  - Win → +3 points for winner, increment `won` / `lost`
+  - Draw → +1 point each, increment `drawn`
+- `goal_difference = goals_for - goals_against` computed after the loop
+- Final sort: `points DESC, goal_difference DESC, goals_for DESC`
+
+### Championship probability (`PredictionService::calculate`)
+
+1. Take the current real standings as the starting point.
+2. Take the list of unplayed matches.
+3. Repeat 1,000 times:
+   - Clone the standings.
+   - Simulate every remaining match using the same goal-generation logic as the live simulator.
+   - Update the cloned table with each simulated result.
+   - Sort the cloned table and record which team finished first.
+4. Each team's championship probability is `(times finished first) / 1000`.
+
+The same scoring model is used for both live simulation and prediction, so the projected odds stay consistent with how matches actually play out when triggered.
+
+---
+
+## Local Development (without Docker)
+
+If you'd rather run on the host, you need PHP 8.2+, Composer, and SQLite.
+
+```bash
+composer install
+cp .env.example .env          # if no .env exists
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan serve
+```
+
+The app will be available at `http://localhost:8000`.
+
+---
+
+## Project Layout
+
+```
+.
+├── app/
+│   ├── Http/Controllers/Api/   # thin HTTP layer
+│   ├── Models/                 # Team, FootballMatch
+│   ├── Repositories/           # data access, interface-bound
+│   └── Services/               # business logic, interface-bound
+├── database/
+│   ├── factories/              # model factories (used by seeders)
+│   ├── migrations/             # schema definitions
+│   ├── seeders/                # TeamSeeder (4 PL clubs), FootballMatchSeeder (12 fixtures over 6 weeks)
+│   └── database.sqlite         # auto-created; not committed
+├── routes/
+│   └── api.php                 # all REST routes
+├── Dockerfile
+├── docker-compose.yml
+└── .dockerignore
+```

@@ -1,0 +1,11 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: futbol-ligi-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./database/database.sqlite:/var/www/html/database/database.sqlite
+    restart: unless-stopped

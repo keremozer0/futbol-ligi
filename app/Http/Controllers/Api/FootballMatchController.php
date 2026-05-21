@@ -3,26 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\FootballMatchRepositoryInterface;
+use App\Services\FootballMatchServiceInterface;
 use App\Services\SimulationServiceInterface;
 
 class FootballMatchController extends Controller
 {
     public function __construct(
-        private FootballMatchRepositoryInterface $matchRepository,
+        private FootballMatchServiceInterface $matchService,
         private SimulationServiceInterface $simulationService
     ) {}
 
     public function index()
     {
-        $matches = $this->matchRepository->all();
-        return response()->json($matches);
+        return response()->json($this->matchService->getAll());
     }
 
     public function byWeek(int $week)
     {
-        $matches = $this->matchRepository->getByWeek($week);
-        return response()->json($matches);
+        return response()->json($this->matchService->getByWeek($week));
     }
 
     public function playWeek(int $week)
@@ -36,8 +34,7 @@ class FootballMatchController extends Controller
 
     public function playAll()
     {
-        $allWeeks = $this->simulationService->simulateAll();
-        return response()->json($allWeeks);
+        return response()->json($this->simulationService->simulateAll());
     }
 
     public function reset()

@@ -6,7 +6,9 @@ This file provides guidance to AI assistants (Claude Code, Cursor, etc.) when wo
 
 A football league simulator for a 4-team Premier League format. Simulates matches based on team strength, computes league standings, and predicts championship probabilities using Monte Carlo simulation.
 
-**Tech Stack:** Laravel 13, PHP 8.5, SQLite, Vue 3 + Pinia (frontend), Docker.
+**Tech Stack:** Laravel 13, PHP 8.5, SQLite, Vue 3 + Pinia (bundled with Vite into the Laravel app), Docker.
+
+The frontend is **not** a separate project. The Vue 3 dashboard lives in `resources/js/`, is compiled by Vite into `public/build`, and is served by Laravel from the same origin as the API. There is no CORS and no dev proxy — the dashboard calls `/api/*` directly. `routes/web.php` serves the `welcome` Blade view at `/`, which loads the Vite bundle (`@vite(['resources/js/main.js'])`) and hosts `<div id="app">` for Vue to mount.
 
 ## Architecture Principles
 
@@ -36,6 +38,7 @@ A football league simulator for a 4-team Premier League format. Simulates matche
 - Interfaces live next to their implementations (`app/Services/`, `app/Repositories/`)
 - API controllers live in `app/Http/Controllers/Api/`
 - All API routes are in `routes/api.php` under the `/api` prefix
+- The Vue frontend lives in `resources/js/` — `main.js` (entry, mounts to `#app`), `App.vue`, `components/`, `stores/` (Pinia), and `style.css`. Vite config and entry point are in the root `vite.config.js`.
 
 ### Database
 
@@ -88,7 +91,7 @@ The `FootballMatchRepository::all()` method uses `with(['homeTeam', 'awayTeam'])
 docker compose up --build
 ```
 
-Backend runs on `localhost:8000`. Frontend (when running) on `localhost:5173`.
+One command builds the Vue assets and starts Laravel. Both the dashboard and the API are served at `localhost:8000` (dashboard at `/`, API under `/api`). For frontend hot-reload during local development, run `npm run dev` (Vite on `localhost:5173`) alongside `php artisan serve`.
 
 ## Constraints
 

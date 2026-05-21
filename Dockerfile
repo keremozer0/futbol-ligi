@@ -7,6 +7,11 @@ RUN apt-get update && apt-get install -y \
     unzip \
     libsqlite3-dev \
     sqlite3 \
+    ca-certificates \
+    curl \
+    gnupg \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs \
     && docker-php-ext-install pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
 
@@ -15,6 +20,8 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 COPY . .
 
 RUN composer install --optimize-autoloader --no-interaction
+
+RUN npm install && npm run build
 
 RUN touch database/database.sqlite \
     && chmod -R 775 storage bootstrap/cache database \

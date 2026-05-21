@@ -11,14 +11,26 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Repositories
         $this->app->bind(
             \App\Repositories\TeamRepositoryInterface::class,
             \App\Repositories\TeamRepository::class
         );
-    
+
         $this->app->bind(
             \App\Repositories\FootballMatchRepositoryInterface::class,
             \App\Repositories\FootballMatchRepository::class
+        );
+
+        // Services
+        $this->app->bind(
+            \App\Services\TeamServiceInterface::class,
+            \App\Services\TeamService::class
+        );
+
+        $this->app->bind(
+            \App\Services\FootballMatchServiceInterface::class,
+            \App\Services\FootballMatchService::class
         );
 
         $this->app->bind(

@@ -3,21 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\TeamRepositoryInterface;
+use App\Services\TeamServiceInterface;
 use App\Services\LeagueTableServiceInterface;
 use App\Services\PredictionServiceInterface;
 
 class TeamController extends Controller
 {
     public function __construct(
-        private TeamRepositoryInterface $teamRepository,
+        private TeamServiceInterface $teamService,
         private LeagueTableServiceInterface $leagueTableService,
         private PredictionServiceInterface $predictionService
     ) {}
 
     public function index()
     {
-        return response()->json($this->teamRepository->all());
+        return response()->json($this->teamService->getAll());
     }
 
     public function leagueTable()

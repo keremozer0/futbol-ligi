@@ -1,6 +1,8 @@
 # Futbol Ligi — Premier League Simulator
 
-A small Laravel API that simulates a 4-team Premier League-style season. It generates fixtures, plays them week-by-week using a strength-based stochastic model, computes the live standings, and projects each team's championship probability via Monte Carlo simulation.
+A small Laravel app that simulates a 4-team Premier League-style season. It generates fixtures, plays them week-by-week using a strength-based stochastic model, computes the live standings, and projects each team's championship probability via Monte Carlo simulation.
+
+It ships as a **single application**: the Laravel backend exposes a JSON API under `/api`, and a bundled Vue 3 + Pinia dashboard (built with Vite, compiled into Laravel's `public/build`) is served from the same origin. One `docker compose up --build` brings up both — open `http://localhost:8000` and you land directly on the dashboard.
 
 The project is intentionally compact — one service per responsibility, one repository per aggregate — and is meant as a clean reference for the Repository-Service pattern in Laravel.
 
@@ -13,6 +15,7 @@ The project is intentionally compact — one service per responsibility, one rep
 | Framework | Laravel 13.9 |
 | Language | PHP 8.5 (CLI) |
 | Database | SQLite (file-backed, zero-config) |
+| Frontend | Vue 3 + Pinia, bundled with Vite and served by Laravel |
 | Auth | Laravel Sanctum (scaffolded, not yet required by endpoints) |
 | Runtime | Docker / Docker Compose |
 | HTTP server | `php artisan serve` (development; swap for FPM + nginx in production) |
@@ -57,19 +60,21 @@ Interface-to-implementation bindings live in `AppServiceProvider` and are resolv
 
 ## Running with Docker
 
-The project ships with a `Dockerfile` (PHP 8.5 CLI base, composer, sqlite, pdo_sqlite) and a `docker-compose.yml`. The image runs migrations and seeds the database during the build, so the container starts with a populated database ready to query.
+The project ships with a `Dockerfile` (PHP 8.5 CLI base, composer, Node.js, sqlite, pdo_sqlite) and a `docker-compose.yml`. During the build the image installs PHP and npm dependencies, compiles the Vue dashboard with `npm run build`, then runs migrations and seeds the database — so the container starts with the frontend assets already built and a populated database ready to query.
 
 ```bash
 docker compose up --build
 ```
 
-First build takes 3-5 minutes (composer install + apt packages). Subsequent builds are cached.
+First build takes 3-5 minutes (composer install + npm install + apt packages). Subsequent builds are cached.
 
-Once up, the API is available at:
+Once up, open the dashboard in your browser:
 
 ```
 http://localhost:8000
 ```
+
+The JSON API is served from the same origin under `http://localhost:8000/api`.
 
 To stop:
 
@@ -250,18 +255,27 @@ The same scoring model is used for both live simulation and prediction, so the p
 
 ## Local Development (without Docker)
 
-If you'd rather run on the host, you need PHP 8.2+, Composer, and SQLite.
+If you'd rather run on the host, you need PHP 8.2+, Composer, Node.js 18+, and SQLite.
 
 ```bash
 composer install
+npm install
 cp .env.example .env          # if no .env exists
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
+
+npm run build                 # compile the Vue dashboard once
 php artisan serve
 ```
 
-The app will be available at `http://localhost:8000`.
+The app (dashboard + API) will be available at `http://localhost:8000`.
+
+While iterating on the frontend, run the Vite dev server alongside `php artisan serve` for hot module replacement:
+
+```bash
+npm run dev
+```
 
 ---
 
@@ -279,9 +293,19 @@ The app will be available at `http://localhost:8000`.
 │   ├── migrations/             # schema definitions
 │   ├── seeders/                # TeamSeeder (4 PL clubs), FootballMatchSeeder (12 fixtures over 6 weeks)
 │   └── database.sqlite         # auto-created; not committed
+├── resources/
+│   ├── js/                     # Vue 3 dashboard (entry: main.js, mounts to #app)
+│   │   ├── App.vue
+│   │   ├── components/         # LeagueTable, WeeklyMatches, Predictions, ActionBar
+│   │   ├── stores/             # Pinia store (league.js)
+│   │   └── style.css
+│   └── views/
+│       └── welcome.blade.php   # loads the Vite bundle and hosts <div id="app">
 ├── routes/
-│   └── api.php                 # all REST routes
-├── Dockerfile
+│   ├── api.php                 # all REST routes
+│   └── web.php                 # serves the dashboard at /
+├── vite.config.js              # Vite + Vue plugin, entry resources/js/main.js
+├── Dockerfile                  # PHP + Node; builds assets during image build
 ├── docker-compose.yml
 └── .dockerignore
 ```

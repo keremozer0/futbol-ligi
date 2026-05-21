@@ -78,6 +78,7 @@ class LeagueTableService implements LeagueTableServiceInterface
             if ($a['goal_difference'] !== $b['goal_difference']) {
                 return $b['goal_difference'] - $a['goal_difference'];
             }
+
             return $b['goals_for'] - $a['goals_for'];
         });
 

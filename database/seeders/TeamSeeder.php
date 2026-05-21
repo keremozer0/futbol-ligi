@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Team;
 use Illuminate\Database\Seeder;
 
 class TeamSeeder extends Seeder
@@ -18,9 +18,9 @@ class TeamSeeder extends Seeder
             ['name' => 'Manchester City', 'strength' => 85],
             ['name' => 'Liverpool',       'strength' => 75],
         ];
-    
+
         foreach ($teams as $team) {
-            \App\Models\Team::factory()->create($team);
+            Team::factory()->create($team);
         }
     }
 }

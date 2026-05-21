@@ -26,6 +26,7 @@ class FootballMatchController extends Controller
     public function playWeek(int $week)
     {
         $playedMatches = $this->simulationService->simulateWeek($week);
+
         return response()->json([
             'week' => $week,
             'matches' => $playedMatches,
@@ -40,6 +41,7 @@ class FootballMatchController extends Controller
     public function reset()
     {
         $this->simulationService->resetLeague();
+
         return response()->json(['message' => 'Lig sıfırlandı']);
     }
 }

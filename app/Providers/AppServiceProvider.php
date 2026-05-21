@@ -2,6 +2,20 @@
 
 namespace App\Providers;
 
+use App\Repositories\FootballMatchRepository;
+use App\Repositories\FootballMatchRepositoryInterface;
+use App\Repositories\TeamRepository;
+use App\Repositories\TeamRepositoryInterface;
+use App\Services\FootballMatchService;
+use App\Services\FootballMatchServiceInterface;
+use App\Services\LeagueTableService;
+use App\Services\LeagueTableServiceInterface;
+use App\Services\PredictionService;
+use App\Services\PredictionServiceInterface;
+use App\Services\SimulationService;
+use App\Services\SimulationServiceInterface;
+use App\Services\TeamService;
+use App\Services\TeamServiceInterface;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,39 +27,39 @@ class AppServiceProvider extends ServiceProvider
     {
         // Repositories
         $this->app->bind(
-            \App\Repositories\TeamRepositoryInterface::class,
-            \App\Repositories\TeamRepository::class
+            TeamRepositoryInterface::class,
+            TeamRepository::class
         );
 
         $this->app->bind(
-            \App\Repositories\FootballMatchRepositoryInterface::class,
-            \App\Repositories\FootballMatchRepository::class
+            FootballMatchRepositoryInterface::class,
+            FootballMatchRepository::class
         );
 
         // Services
         $this->app->bind(
-            \App\Services\TeamServiceInterface::class,
-            \App\Services\TeamService::class
+            TeamServiceInterface::class,
+            TeamService::class
         );
 
         $this->app->bind(
-            \App\Services\FootballMatchServiceInterface::class,
-            \App\Services\FootballMatchService::class
+            FootballMatchServiceInterface::class,
+            FootballMatchService::class
         );
 
         $this->app->bind(
-            \App\Services\SimulationServiceInterface::class,
-            \App\Services\SimulationService::class
+            SimulationServiceInterface::class,
+            SimulationService::class
         );
 
         $this->app->bind(
-            \App\Services\LeagueTableServiceInterface::class,
-            \App\Services\LeagueTableService::class
+            LeagueTableServiceInterface::class,
+            LeagueTableService::class
         );
 
         $this->app->bind(
-            \App\Services\PredictionServiceInterface::class,
-            \App\Services\PredictionService::class
+            PredictionServiceInterface::class,
+            PredictionService::class
         );
     }
 

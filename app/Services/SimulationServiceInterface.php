@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\FootballMatch;
+
 interface SimulationServiceInterface
 {
-    public function simulateMatch(\App\Models\FootballMatch $match): void;
+    public function simulateMatch(FootballMatch $match): void;
 
     public function simulateWeek(int $week): array;
 

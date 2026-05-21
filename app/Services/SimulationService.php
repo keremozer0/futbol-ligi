@@ -33,7 +33,7 @@ class SimulationService implements SimulationServiceInterface
         $playedMatches = [];
 
         foreach ($matches as $match) {
-            if (!$match->played) {
+            if (! $match->played) {
                 $this->simulateMatch($match);
                 $playedMatches[] = $match->fresh(['homeTeam', 'awayTeam']);
             }
@@ -51,6 +51,7 @@ class SimulationService implements SimulationServiceInterface
                 'matches' => $this->simulateWeek($week),
             ];
         }
+
         return $allWeeks;
     }
 

@@ -20,7 +20,7 @@ return new class extends Migration
             $table->integer('away_score')->nullable();
             $table->boolean('played')->default(false);
             $table->timestamps();
-    
+
             $table->index('week');
             $table->index('played');
         });

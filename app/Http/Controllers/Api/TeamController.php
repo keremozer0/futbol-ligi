@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Services\TeamServiceInterface;
 use App\Services\LeagueTableServiceInterface;
 use App\Services\PredictionServiceInterface;
+use App\Services\TeamServiceInterface;
 
 class TeamController extends Controller
 {

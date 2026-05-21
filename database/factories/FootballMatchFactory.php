@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\FootballMatch;
+use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,15 +19,14 @@ class FootballMatchFactory extends Factory
     public function definition(): array
     {
         return [
-            
+
             'week' => fake()->numberBetween(1, 6),
-            'home_team_id' => \App\Models\Team::inRandomOrder()->first()->id,
-            'away_team_id' => \App\Models\Team::inRandomOrder()->first()->id,
+            'home_team_id' => Team::inRandomOrder()->first()->id,
+            'away_team_id' => Team::inRandomOrder()->first()->id,
             'home_score' => null,
             'away_score' => null,
             'played' => false,
 
-            
         ];
     }
 }

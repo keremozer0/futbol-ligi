@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use App\Models\FootballMatch;
-use App\Models\Team;
-use Illuminate\Support\Facades\DB;
 
 class PredictionService implements PredictionServiceInterface
 {
@@ -31,6 +29,7 @@ class PredictionService implements PredictionServiceInterface
                     'championship_chance' => $row['team_id'] === $champion['team_id'] ? 100.0 : 0.0,
                 ];
             }
+
             return $result;
         }
 
@@ -55,8 +54,13 @@ class PredictionService implements PredictionServiceInterface
 
             // Bu simülasyonun şampiyonunu bul
             usort($tempTable, function ($a, $b) {
-                if ($a['points'] !== $b['points']) return $b['points'] - $a['points'];
-                if ($a['goal_difference'] !== $b['goal_difference']) return $b['goal_difference'] - $a['goal_difference'];
+                if ($a['points'] !== $b['points']) {
+                    return $b['points'] - $a['points'];
+                }
+                if ($a['goal_difference'] !== $b['goal_difference']) {
+                    return $b['goal_difference'] - $a['goal_difference'];
+                }
+
                 return $b['goals_for'] - $a['goals_for'];
             });
 
@@ -75,7 +79,7 @@ class PredictionService implements PredictionServiceInterface
         }
 
         // Yüzdeye göre sırala
-        usort($result, fn($a, $b) => $b['championship_chance'] <=> $a['championship_chance']);
+        usort($result, fn ($a, $b) => $b['championship_chance'] <=> $a['championship_chance']);
 
         return $result;
     }
@@ -102,12 +106,13 @@ class PredictionService implements PredictionServiceInterface
                 $goals++;
             }
         }
+
         return $goals;
     }
 
     private function cloneTable(array $table): array
     {
-        return array_map(fn($row) => $row, $table);
+        return array_map(fn ($row) => $row, $table);
     }
 
     private function updateTempTable(array &$table, int $homeId, int $awayId, int $homeScore, int $awayScore): void

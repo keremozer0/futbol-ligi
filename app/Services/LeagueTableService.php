@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
-use App\Models\FootballMatch;
+use App\Repositories\FootballMatchRepositoryInterface;
 use App\Repositories\TeamRepositoryInterface;
 
 class LeagueTableService implements LeagueTableServiceInterface
 {
     public function __construct(
-        private TeamRepositoryInterface $teamRepository
+        private TeamRepositoryInterface $teamRepository,
+        private FootballMatchRepositoryInterface $matchRepository
     ) {}
 
     public function calculate(): array
@@ -33,7 +34,7 @@ class LeagueTableService implements LeagueTableServiceInterface
         }
 
         // Tüm oynanmış maçları çek
-        $matches = FootballMatch::where('played', true)->get();
+        $matches = $this->matchRepository->getPlayed();
 
         foreach ($matches as $match) {
             $home = &$table[$match->home_team_id];

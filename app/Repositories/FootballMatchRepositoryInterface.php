@@ -2,6 +2,8 @@
 
 namespace App\Repositories;
 
+use App\Models\FootballMatch;
+
 interface FootballMatchRepositoryInterface
 {
     public function all();
@@ -10,5 +12,11 @@ interface FootballMatchRepositoryInterface
 
     public function getUnplayed();
 
+    public function getPlayed();
+
     public function find(int $id);
+
+    public function save(FootballMatch $match): void;
+
+    public function resetAll(): void;
 }

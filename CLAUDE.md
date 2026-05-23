@@ -8,7 +8,7 @@ A football league simulator for a 4-team Premier League format. Simulates matche
 
 **Tech Stack:** Laravel 13, PHP 8.5, SQLite, Vue 3 + Pinia (bundled with Vite into the Laravel app), Docker.
 
-The frontend is **not** a separate project. The Vue 3 dashboard lives in `resources/js/`, is compiled by Vite into `public/build`, and is served by Laravel from the same origin as the API. There is no CORS and no dev proxy — the dashboard calls `/api/*` directly. `routes/web.php` serves the `welcome` Blade view at `/`, which loads the Vite bundle (`@vite(['resources/js/main.js'])`) and hosts `<div id="app">` for Vue to mount.
+The frontend is **not** a separate project. The Vue 3 dashboard lives in `resources/js/`, is compiled by Vite into `public/build`, and is served by Laravel from the same origin as the API. There is no CORS and no dev proxy — the dashboard calls `/api/*` directly. `routes/web.php` serves the `app` Blade view at `/`, which loads the Vite bundle (`@vite(['resources/js/main.js'])`) and hosts `<div id="app">` for Vue to mount.
 
 ## Architecture Principles
 

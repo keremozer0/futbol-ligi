@@ -1,4 +1,38 @@
-database/database.sqlite
-node_modules
-vendor
+# Git & repo meta
 .git
+.gitignore
+.gitattributes
+
+# Bağımlılıklar — imaj içinde composer/npm ile yeniden kuruluyor
+vendor
+node_modules
+
+# Yerel SQLite — compose'ta volume olarak bağlanıyor
+database/database.sqlite
+
+# Testler & dokümantasyon — çalışma zamanında gereksiz
+tests
+phpunit.xml
+.phpunit.result.cache
+docs
+
+# Derlenmiş cache — build sırasında yeniden üretiliyor
+bootstrap/cache/*.php
+
+# Editör / IDE / OS
+.editorconfig
+.vscode
+.idea
+.DS_Store
+
+# Araç yapılandırmaları
+.claude
+
+# Docker dosyaları — imaj içinde gerekmez
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Diğer
+README.md
+*.log

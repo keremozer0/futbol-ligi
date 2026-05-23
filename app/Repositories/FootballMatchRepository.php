@@ -30,4 +30,23 @@ class FootballMatchRepository implements FootballMatchRepositoryInterface
     {
         return FootballMatch::with(['homeTeam', 'awayTeam'])->find($id);
     }
+
+    public function getPlayed()
+    {
+        return FootballMatch::where('played', true)->get();
+    }
+
+    public function save(FootballMatch $match): void
+    {
+        $match->save();
+    }
+
+    public function resetAll(): void
+    {
+        FootballMatch::query()->update([
+            'home_score' => null,
+            'away_score' => null,
+            'played' => false,
+        ]);
+    }
 }

@@ -24,7 +24,7 @@ class SimulationService implements SimulationServiceInterface
         $match->home_score = $this->generateGoals($effectiveHome, $effectiveAway);
         $match->away_score = $this->generateGoals($effectiveAway, $effectiveHome);
         $match->played = true;
-        $match->save();
+        $this->matchRepository->save($match);
     }
 
     public function simulateWeek(int $week): array
@@ -35,7 +35,7 @@ class SimulationService implements SimulationServiceInterface
         foreach ($matches as $match) {
             if (! $match->played) {
                 $this->simulateMatch($match);
-                $playedMatches[] = $match->fresh(['homeTeam', 'awayTeam']);
+                $playedMatches[] = $match;
             }
         }
 
@@ -57,11 +57,7 @@ class SimulationService implements SimulationServiceInterface
 
     public function resetLeague(): void
     {
-        FootballMatch::query()->update([
-            'home_score' => null,
-            'away_score' => null,
-            'played' => false,
-        ]);
+        $this->matchRepository->resetAll();
     }
 
     private function generateGoals(float $attackerStrength, float $defenderStrength): int

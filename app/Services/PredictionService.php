@@ -2,21 +2,20 @@
 
 namespace App\Services;
 
-use App\Models\FootballMatch;
+use App\Repositories\FootballMatchRepositoryInterface;
 
 class PredictionService implements PredictionServiceInterface
 {
     public function __construct(
-        private LeagueTableServiceInterface $leagueTableService
+        private LeagueTableServiceInterface $leagueTableService,
+        private FootballMatchRepositoryInterface $matchRepository
     ) {}
 
     public function calculate(int $iterations = 1000): array
     {
         // Mevcut tabloyu ve oynanmamış maçları al
         $currentTable = $this->leagueTableService->calculate();
-        $unplayedMatches = FootballMatch::where('played', false)
-            ->with(['homeTeam', 'awayTeam'])
-            ->get();
+        $unplayedMatches = $this->matchRepository->getUnplayed();
 
         // Eğer hiç maç kalmadıysa, mevcut şampiyon %100
         if ($unplayedMatches->isEmpty()) {

@@ -43,7 +43,12 @@ function onReset() {
     >
       Play All
     </button>
-    <button class="btn btn-ghost" :disabled="resetDisabled" @click="onReset">
+    <button
+      class="btn btn-ghost"
+      :class="{ 'btn-restart': store.allMatchesPlayed }"
+      :disabled="resetDisabled"
+      @click="onReset"
+    >
       Reset League
     </button>
     <span v-if="store.loading" class="loading">Working…</span>
@@ -104,6 +109,37 @@ function onReset() {
 .btn-ghost:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--text-dim);
+}
+
+/* Sezon bitince Reset, net bir "yeniden başlat" CTA'sına dönüşür */
+.btn-ghost.btn-restart {
+  background: var(--warn);
+  color: #fff;
+  border-color: var(--warn);
+  box-shadow: 0 4px 18px rgba(255, 40, 130, 0.3);
+  animation: restart-pulse 1.8s ease-in-out infinite;
+}
+
+.btn-ghost.btn-restart:hover:not(:disabled) {
+  background: #ff4d9a;
+  border-color: #ff4d9a;
+  color: #fff;
+}
+
+@keyframes restart-pulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 18px rgba(255, 40, 130, 0.22);
+  }
+  50% {
+    box-shadow: 0 4px 26px rgba(255, 40, 130, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-ghost.btn-restart {
+    animation: none;
+  }
 }
 
 .loading {

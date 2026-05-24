@@ -17,6 +17,10 @@ until php -r "new PDO('mysql:host=${DB_HOST};port=${DB_PORT};dbname=${DB_DATABAS
 done
 echo "MySQL hazır."
 
+# 1.5) Host bind-mount'tan gelen eski config cache compose env'ini gölgeleyebilir;
+#      temizle ki DB_HOST=mysql gibi değerler her zaman geçerli olsun.
+php artisan config:clear >/dev/null 2>&1 || true
+
 # 2) DB ilk kez mi kuruluyor? 'teams' tablosu doluysa veriyi koru, boşsa kur+seed et.
 INITIALIZED=$(php -r "
 try {
@@ -37,5 +41,9 @@ else
     php artisan migrate:fresh --force --seed
 fi
 
-# 3) Asıl süreci (php-fpm) çalıştır.
+# 3) Host proje dizini bind-mount edildiğinden storage/bootstrap-cache host
+#    sahipliğiyle gelir; php-fpm (www-data) yazabilsin diye sahipliği devret.
+chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+
+# 4) Asıl süreci (php-fpm) çalıştır.
 exec "$@"

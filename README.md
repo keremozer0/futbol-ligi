@@ -62,15 +62,22 @@ Interface-to-implementation bindings live in `AppServiceProvider` and are resolv
 
 ## Running with Docker
 
-The stack runs as three Compose services:
+The stack runs as **three separate containers** on a shared Docker network (`futbol-ligi`), each with a single responsibility:
 
 | Service | Image / build | Role |
 |---|---|---|
-| `mysql` | `mysql:8` | Database (`futbol_ligi`), data persisted in the `mysql_data` volume |
-| `app` | `Dockerfile` target `app` | PHP 8.5 + php-fpm + `pdo_mysql`; serves the API |
-| `nginx` | `Dockerfile` target `web` | Reverse proxy / static files, published on `localhost:8000` |
+| `app` | built from `Dockerfile` | **Application — PHP-FPM only.** Listens on `:9000` and runs the Laravel API + Vue dashboard. It contains no web server. |
+| `nginx` | `nginx:alpine` (stock image) | **Web server.** Published on `localhost:8000`; serves static files (the compiled Vue bundle, images) directly and forwards every PHP request to `app:9000` over FastCGI. |
+| `mysql` | `mysql:8` | **Database** (`futbol_ligi`), data persisted in the `mysql_data` volume. |
 
-During the image build, composer + npm dependencies are installed and the Vue dashboard is compiled with `npm run build`. Migrations and seeding **no longer run at build time** (the database server isn't up yet) — instead the `app` container waits for MySQL to become healthy, then on **first launch** runs `migrate:fresh --seed`. On later restarts it keeps the data in the `mysql_data` volume and only applies any pending migrations.
+How they connect:
+
+- Containers reach each other by service name over the `futbol-ligi` network — `nginx` proxies to `app:9000`, and `app` connects to `mysql:3306`.
+- `nginx` is the stock `nginx:alpine` image; its config is mounted read-only from `docker/nginx/default.conf`, so no custom nginx image is built.
+- The project directory is bind-mounted into both `app` and `nginx` (`./:/var/www/html`), so `nginx` serves the static files (`public/build`) directly and `app` runs the same code.
+- All three containers have healthchecks: `mysql` via `mysqladmin ping`, `app` by checking php-fpm is listening on `:9000`, and `nginx` by hitting Laravel's `/up` endpoint through the full chain.
+
+During the image build, composer + npm dependencies are installed and the Vue dashboard is compiled with `npm run build`. Migrations and seeding **do not run at build time** (the database server isn't up yet) — instead the `app` container waits for MySQL to become healthy, then on **first launch** runs `migrate:fresh --seed`. On later restarts it keeps the data in the `mysql_data` volume and only applies any pending migrations.
 
 ```bash
 docker compose up --build
@@ -322,7 +329,10 @@ npm run dev
 │   ├── api.php                 # all REST routes
 │   └── web.php                 # serves the dashboard at /
 ├── vite.config.js              # Vite + Vue plugin, entry resources/js/main.js
-├── Dockerfile                  # PHP + Node; builds assets during image build
-├── docker-compose.yml
+├── docker/
+│   ├── nginx/default.conf      # nginx site config (mounted into the nginx container)
+│   └── app-entrypoint.sh       # app container start: wait for MySQL, migrate/seed, run php-fpm
+├── Dockerfile                  # PHP-FPM image; installs deps + builds assets during image build
+├── docker-compose.yml          # app (php-fpm) + nginx + mysql, on a shared network
 └── .dockerignore
 ```

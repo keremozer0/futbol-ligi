@@ -1,4 +1,5 @@
 services:
+  # --- Veritabanı ---
   mysql:
     image: mysql:8
     container_name: futbol-ligi-mysql
@@ -17,13 +18,15 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    networks:
+      - futbol-ligi
     restart: unless-stopped
 
+  # --- Uygulama (sadece PHP-FPM, 9000) ---
   app:
     build:
       context: .
       dockerfile: Dockerfile
-      target: app
     container_name: futbol-ligi-app
     environment:
       DB_CONNECTION: mysql
@@ -32,22 +35,52 @@ services:
       DB_DATABASE: futbol_ligi
       DB_USERNAME: laravel
       DB_PASSWORD: secret
+    volumes:
+      # Proje dizini bağlanır; vendor + public/build host'tan kullanılır.
+      - ./:/var/www/html
     depends_on:
       mysql:
         condition: service_healthy
+    healthcheck:
+      # php-fpm 9000'i dinliyor mu? (php ile soket kontrolü, ek araç gerekmez)
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - futbol-ligi
     restart: unless-stopped
 
+  # --- Web sunucusu (nginx, 8000 -> 80) ---
   nginx:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: web
+    image: nginx:alpine
     container_name: futbol-ligi-nginx
     ports:
       - "8000:80"
+    volumes:
+      # Statik dosyalar (public/build, index.php...) için proje dizini, salt-okunur.
+      - ./:/var/www/html:ro
+      # nginx yapılandırması, salt-okunur.
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - app
+    healthcheck:
+      # Tüm zinciri test eder: nginx -> app:9000 -> Laravel /up sağlık ucu.
+      # 127.0.0.1 kullanılır; konteynerde "localhost" yalnızca IPv6 (::1) çözülüyor,
+      # nginx ise IPv4 dinliyor.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - futbol-ligi
     restart: unless-stopped
+
+networks:
+  futbol-ligi:
+    driver: bridge
 
 volumes:
   mysql_data:

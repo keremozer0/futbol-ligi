@@ -6,6 +6,8 @@ use App\Repositories\FootballMatchRepository;
 use App\Repositories\FootballMatchRepositoryInterface;
 use App\Repositories\TeamRepository;
 use App\Repositories\TeamRepositoryInterface;
+use App\Services\FixtureService;
+use App\Services\FixtureServiceInterface;
 use App\Services\FootballMatchService;
 use App\Services\FootballMatchServiceInterface;
 use App\Services\LeagueTableService;
@@ -60,6 +62,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             PredictionServiceInterface::class,
             PredictionService::class
+        );
+
+        $this->app->bind(
+            FixtureServiceInterface::class,
+            FixtureService::class
         );
     }
 

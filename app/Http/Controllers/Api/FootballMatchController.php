@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\FixtureServiceInterface;
 use App\Services\FootballMatchServiceInterface;
 use App\Services\SimulationServiceInterface;
 
@@ -10,7 +11,8 @@ class FootballMatchController extends Controller
 {
     public function __construct(
         private FootballMatchServiceInterface $matchService,
-        private SimulationServiceInterface $simulationService
+        private SimulationServiceInterface $simulationService,
+        private FixtureServiceInterface $fixtureService
     ) {}
 
     public function index()
@@ -40,8 +42,8 @@ class FootballMatchController extends Controller
 
     public function reset()
     {
-        $this->simulationService->resetLeague();
+        $this->fixtureService->generateFixture();
 
-        return response()->json(['message' => 'Lig sıfırlandı']);
+        return response()->json(['message' => 'Lig sıfırlandı, yeni fikstür oluşturuldu']);
     }
 }

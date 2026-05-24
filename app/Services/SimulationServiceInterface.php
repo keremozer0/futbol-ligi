@@ -11,6 +11,4 @@ interface SimulationServiceInterface
     public function simulateWeek(int $week): array;
 
     public function simulateAll(): array;
-
-    public function resetLeague(): void;
 }

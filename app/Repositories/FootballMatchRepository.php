@@ -36,17 +36,18 @@ class FootballMatchRepository implements FootballMatchRepositoryInterface
         return FootballMatch::where('played', true)->get();
     }
 
+    public function create(array $data): FootballMatch
+    {
+        return FootballMatch::create($data);
+    }
+
     public function save(FootballMatch $match): void
     {
         $match->save();
     }
 
-    public function resetAll(): void
+    public function deleteAll(): void
     {
-        FootballMatch::query()->update([
-            'home_score' => null,
-            'away_score' => null,
-            'played' => false,
-        ]);
+        FootballMatch::query()->delete();
     }
 }

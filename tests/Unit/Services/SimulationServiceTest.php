@@ -94,13 +94,4 @@ class SimulationServiceTest extends TestCase
         $this->assertSame($toPlay, $result[0]);
         $this->assertTrue($toPlay->played);
     }
-
-    public function test_reset_league_delegates_to_repository(): void
-    {
-        $matchRepo = Mockery::mock(FootballMatchRepositoryInterface::class);
-        $matchRepo->shouldReceive('resetAll')->once();
-        $service = new SimulationService($matchRepo);
-
-        $service->resetLeague();
-    }
 }

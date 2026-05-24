@@ -55,11 +55,6 @@ class SimulationService implements SimulationServiceInterface
         return $allWeeks;
     }
 
-    public function resetLeague(): void
-    {
-        $this->matchRepository->resetAll();
-    }
-
     private function generateGoals(float $attackerStrength, float $defenderStrength): int
     {
         // Saldıran takımın gol potansiyeli

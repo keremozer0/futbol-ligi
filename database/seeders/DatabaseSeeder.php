@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\FixtureServiceInterface;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -16,7 +17,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             TeamSeeder::class,
-            FootballMatchSeeder::class,
         ]);
+
+        // Fikstür artık sabit değil; her seed'de rastgele üretilir.
+        app(FixtureServiceInterface::class)->generateFixture();
     }
 }

@@ -16,7 +16,9 @@ interface FootballMatchRepositoryInterface
 
     public function find(int $id);
 
+    public function create(array $data): FootballMatch;
+
     public function save(FootballMatch $match): void;
 
-    public function resetAll(): void;
+    public function deleteAll(): void;
 }

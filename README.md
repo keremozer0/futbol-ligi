@@ -14,11 +14,13 @@ The project is intentionally compact — one service per responsibility, one rep
 |---|---|
 | Framework | Laravel 13.9 |
 | Language | PHP 8.5 (CLI) |
-| Database | SQLite (file-backed, zero-config) |
+| Database | MySQL 8 (runs as its own `mysql` Compose service) |
 | Frontend | Vue 3 + Pinia, bundled with Vite and served by Laravel |
 | Auth | Laravel Sanctum (scaffolded, not yet required by endpoints) |
 | Runtime | Docker / Docker Compose |
-| HTTP server | `php artisan serve` (development; swap for FPM + nginx in production) |
+| HTTP server | nginx + php-fpm (separate containers) |
+
+> Tests run against an in-memory SQLite database (configured in `phpunit.xml`) for speed, so they need no running MySQL server. The application itself uses MySQL.
 
 ---
 
@@ -60,13 +62,34 @@ Interface-to-implementation bindings live in `AppServiceProvider` and are resolv
 
 ## Running with Docker
 
-The project ships with a `Dockerfile` (PHP 8.5 CLI base, composer, Node.js, sqlite, pdo_sqlite) and a `docker-compose.yml`. During the build the image installs PHP and npm dependencies, compiles the Vue dashboard with `npm run build`, then runs migrations and seeds the database — so the container starts with the frontend assets already built and a populated database ready to query.
+The stack runs as three Compose services:
+
+| Service | Image / build | Role |
+|---|---|---|
+| `mysql` | `mysql:8` | Database (`futbol_ligi`), data persisted in the `mysql_data` volume |
+| `app` | `Dockerfile` target `app` | PHP 8.5 + php-fpm + `pdo_mysql`; serves the API |
+| `nginx` | `Dockerfile` target `web` | Reverse proxy / static files, published on `localhost:8000` |
+
+During the image build, composer + npm dependencies are installed and the Vue dashboard is compiled with `npm run build`. Migrations and seeding **no longer run at build time** (the database server isn't up yet) — instead the `app` container waits for MySQL to become healthy, then on **first launch** runs `migrate:fresh --seed`. On later restarts it keeps the data in the `mysql_data` volume and only applies any pending migrations.
 
 ```bash
 docker compose up --build
 ```
 
-First build takes 3-5 minutes (composer install + npm install + apt packages). Subsequent builds are cached.
+First build takes 3-5 minutes (composer install + npm install + apt packages). Subsequent builds are cached. MySQL can take ~20-30s to become healthy on the very first start; the `app` container waits for it automatically via a healthcheck.
+
+To reset the database back to a freshly seeded state at any time:
+
+```bash
+docker compose exec app php artisan migrate:fresh --seed
+```
+
+To wipe everything including the persisted MySQL volume and start completely clean:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
 
 Once up, open the dashboard in your browser:
 
@@ -76,17 +99,10 @@ http://localhost:8000
 
 The JSON API is served from the same origin under `http://localhost:8000/api`.
 
-To stop:
+To stop (containers stop, the `mysql_data` volume is kept):
 
 ```bash
 docker compose down
-```
-
-To rebuild from scratch (e.g., to reset the database baked into the image):
-
-```bash
-docker compose down
-docker compose up --build
 ```
 
 ---
@@ -255,14 +271,16 @@ The same scoring model is used for both live simulation and prediction, so the p
 
 ## Local Development (without Docker)
 
-If you'd rather run on the host, you need PHP 8.2+, Composer, Node.js 18+, and SQLite.
+If you'd rather run on the host, you need PHP 8.2+, Composer, Node.js 18+, and a MySQL 8 server.
+
+Easiest path: keep using the Dockerized MySQL (`docker compose up -d mysql`) and point the host app at it by setting `DB_HOST=127.0.0.1` in your `.env`. Otherwise create a local database/user that matches `.env` (`futbol_ligi` / `laravel` / `secret`).
 
 ```bash
 composer install
 npm install
 cp .env.example .env          # if no .env exists
+# .env'de DB_HOST=127.0.0.1 yapın (host'tan MySQL'e erişim için)
 php artisan key:generate
-touch database/database.sqlite
 php artisan migrate --seed
 
 npm run build                 # compile the Vue dashboard once
@@ -291,8 +309,7 @@ npm run dev
 ├── database/
 │   ├── factories/              # model factories (used by seeders)
 │   ├── migrations/             # schema definitions
-│   ├── seeders/                # TeamSeeder (4 PL clubs), FootballMatchSeeder (12 fixtures over 6 weeks)
-│   └── database.sqlite         # auto-created; not committed
+│   └── seeders/                # TeamSeeder (4 PL clubs) + FixtureService (random fixtures)
 ├── resources/
 │   ├── js/                     # Vue 3 dashboard (entry: main.js, mounts to #app)
 │   │   ├── App.vue

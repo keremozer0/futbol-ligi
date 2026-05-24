@@ -1,11 +1,53 @@
 services:
+  mysql:
+    image: mysql:8
+    container_name: futbol-ligi-mysql
+    environment:
+      MYSQL_DATABASE: futbol_ligi
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: rootsecret
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootsecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
+      target: app
     container_name: futbol-ligi-app
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./database/database.sqlite:/var/www/html/database/database.sqlite
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: futbol_ligi
+      DB_USERNAME: laravel
+      DB_PASSWORD: secret
+    depends_on:
+      mysql:
+        condition: service_healthy
     restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    container_name: futbol-ligi-nginx
+    ports:
+      - "8000:80"
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

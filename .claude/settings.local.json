@@ -23,7 +23,17 @@
       "Bash(git mv *)",
       "Bash(git rm *)",
       "Bash(sqlite3 database/database.sqlite \"select count\\(*\\) from teams;\")",
-      "Bash(sqlite3 database/database.sqlite \"select count\\(*\\) from football_matches;\")"
+      "Bash(sqlite3 database/database.sqlite \"select count\\(*\\) from football_matches;\")",
+      "Bash(git stash *)",
+      "Bash(git push *)",
+      "Bash(echo \"=== push exit: $? ===\")",
+      "Bash(./vendor/bin/pint app/Services/FixtureService.php app/Services/FixtureServiceInterface.php app/Repositories/FootballMatchRepository.php app/Repositories/FootballMatchRepositoryInterface.php app/Http/Controllers/Api/FootballMatchController.php app/Providers/AppServiceProvider.php database/seeders/DatabaseSeeder.php)",
+      "Bash(./vendor/bin/pint app/Services/SimulationService.php app/Services/SimulationServiceInterface.php app/Repositories/FootballMatchRepository.php app/Repositories/FootballMatchRepositoryInterface.php tests/Unit/Services/SimulationServiceTest.php)",
+      "Bash(lsof -nP -iTCP:8000 -sTCP:LISTEN)",
+      "Bash(./vendor/bin/pint)",
+      "Bash(php -v)",
+      "Bash(vendor/bin/pint *)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); [print\\(f\\\\\"  week{m['week']}: team{m['home_team_id']} {m['home_score']}-{m['away_score']} team{m['away_team_id']} \\(played={m['played']}\\)\\\\\"\\) for m in d]\")"
     ]
   }
 }
